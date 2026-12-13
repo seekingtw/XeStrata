@@ -55,7 +55,8 @@ void df2_kv_ring(const float* kin, const float* vin, const float* gk, const int3
 /// Partials are [kDf2PartChunks][8][rows * 4][130]. The output is planar quantized [rows][4096].
 void df2_attention(const float* q, const float* kring, const float* vring, const float* kblk, const float* vblk,
                    const int32_t* anchor_pos, int ring_slots, int window, float* part, void* xq, float* xd,
-                   void* stream, const int64_t* tag = nullptr, const int32_t* epoch = nullptr, int rows = 8);
+                   void* stream, const int64_t* tag = nullptr, const int32_t* epoch = nullptr, int rows = 8,
+                   int q_heads = 32, int kv_heads = 8);
 /// The same attention, returning eight FP32 rows [8][4096] instead of quantizing them. The output can feed
 /// a weight format with its own activation quantizer. The rings, block keys and partials have the same layout.
 void df2_attention_f32(const float* q, const float* kring, const float* vring, const float* kblk, const float* vblk,

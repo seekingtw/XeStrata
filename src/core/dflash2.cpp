@@ -280,7 +280,7 @@ bool Dflash2Drafter::load(const std::string& path, int device, std::string& err)
     // whole vocabulary in one top-k (4096 x kDf2TopBlocks).  The three drafters (Qwen3.8-Flash-Next 2560, GLM-5.3-Flash
     // 4096, Qwen3.6-35B-A3B 2048) are all of this shape.
     const char* bad = tensors_.empty() ? "no tensors"
-                    : NH_ != 32 || NKV_ != 8 || HD_ != 128 ? "not 32 query and 8 K/V heads of 128"
+                    : !((NH_ == 32 && NKV_ == 8) || (NH_ == 16 && NKV_ == 2)) || HD_ != 128 ? "not 32/8 or 16/2 query and K/V heads of 128"
                     : rank_ != 256 ? "a selector rank other than 256"
                     : N_ < 512 || N_ > 4096 || N_ % 512 != 0 ? "a hidden size the kernels do not take"
                     : I_ <= 0 || I_ % 512 != 0 ? "an FFN width the kernels do not take"
@@ -794,7 +794,7 @@ bool Dflash2Drafter::record_block(std::string& err) {
         df2_norm_rope_qk(q_, k_, f32(p + "self_attn.q_norm.weight"), f32(p + "self_attn.k_norm.weight"), rt_blk_, qn_,
                          kblk_, B, NH_, NKV_, eps_, cs_);
         df2_attention(qn_, kring_[l], vring_[l], kblk_, v_, d_meta_ + 17, kRing, window_, part_, xqp_, xdp_, cs_, tag_,
-                      d_meta_ + 18, B);
+                      d_meta_ + 18, B, NH_, NKV_);
         if (!gemm({op.c_str()}, {o_}, B, xqp_, xdp_, err)) return false;
         df2_conv_rms_quant(o_, dyn_ + dyn_w / 2, dyn_w, base_a + (ptrdiff_t) 2 * N_, h_, f32(p + "post_attention_layernorm.weight"), xn_,
                            B, N_, group_, eps_, xqp_, xdp_, cs_);
